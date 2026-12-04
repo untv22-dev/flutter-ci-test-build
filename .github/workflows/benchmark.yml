@@ -1,5 +1,5 @@
 name: Universe synthetic build benchmark
-run-name: Synthetic ${{ inputs.phase }} / ${{ inputs.request_id }}
+run-name: Synthetic ${{ inputs.phase }} / ${{ inputs.mode }} / ${{ inputs.request_id }}
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +10,10 @@ on:
       request_id:
         type: string
         default: manual
+      mode:
+        type: choice
+        options: [debug, release]
+        default: debug
 permissions:
   contents: read
 concurrency:
@@ -27,6 +31,7 @@ jobs:
         java: ['17', '21']
     env:
       BENCH_PHASE: ${{ inputs.phase }}
+      BUILD_MODE: ${{ inputs.mode }}
       GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-user-home
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -50,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: android-jdk${{ matrix.java }}-${{ inputs.phase }}-${{ github.run_id }}
+          name: android-jdk${{ matrix.java }}-${{ inputs.mode }}-${{ inputs.phase }}-${{ github.run_id }}
           path: out/
           retention-days: 1
           compression-level: 6
@@ -60,6 +65,7 @@ jobs:
     timeout-minutes: 30
     env:
       BENCH_PHASE: ${{ inputs.phase }}
+      BUILD_MODE: ${{ inputs.mode }}
       GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-user-home
       PUB_CACHE: ${{ github.workspace }}/.pub-cache
     steps:
@@ -87,7 +93,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: flutter-jdk21-${{ inputs.phase }}-${{ github.run_id }}
+          name: flutter-jdk21-${{ inputs.mode }}-${{ inputs.phase }}-${{ github.run_id }}
           path: out/
           retention-days: 1
           compression-level: 6

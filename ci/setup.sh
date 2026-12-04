@@ -10,7 +10,7 @@ yes | "$SDKMANAGER" --licenses >out/sdk-licenses.log 2>&1
 license_status=${PIPESTATUS[1]}
 set -o pipefail
 test "$license_status" -eq 0
-"$SDKMANAGER" 'platforms;android-37.0' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1' >out/sdk-install.log 2>&1
+"$SDKMANAGER" 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1' >out/sdk-install.log 2>&1
 "$SDKMANAGER" --list_installed >out/sdk-installed.txt 2>&1
 mkdir -p "$RUNNER_TEMP/ubf-tools"
 curl -fLsS --retry 3 https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o "$RUNNER_TEMP/ubf-tools/gradle.zip"
