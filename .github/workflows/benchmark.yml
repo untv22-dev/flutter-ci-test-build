@@ -1,0 +1,93 @@
+name: Universe synthetic build benchmark
+run-name: Synthetic ${{ inputs.phase }} / ${{ inputs.request_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        options: [cold, warm]
+        default: cold
+      request_id:
+        type: string
+        default: manual
+permissions:
+  contents: read
+concurrency:
+  group: universe-synthetic-benchmark
+  cancel-in-progress: false
+jobs:
+  android:
+    if: github.repository == 'untv22-dev/flutter-ci-test-build' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        java: ['17', '21']
+    env:
+      BENCH_PHASE: ${{ inputs.phase }}
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-user-home
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: cache
+        with:
+          path: .gradle-user-home/caches
+          key: ubf-v1-android-jdk${{ matrix.java }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties') }}
+      - run: bash ci/setup.sh
+      - run: bash ci/build.sh android
+      - if: always()
+        run: |
+          mkdir -p out
+          printf '%s\n' '${{ steps.cache.outputs.cache-hit }}' >out/cross-job-cache-hit.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-jdk${{ matrix.java }}-${{ inputs.phase }}-${{ github.run_id }}
+          path: out/
+          retention-days: 1
+          compression-level: 6
+  flutter:
+    if: github.repository == 'untv22-dev/flutter-ci-test-build' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BENCH_PHASE: ${{ inputs.phase }}
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-user-home
+      PUB_CACHE: ${{ github.workspace }}/.pub-cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: cache
+        with:
+          path: |
+            .gradle-user-home/caches
+            .gradle-user-home/wrapper
+            .pub-cache
+          key: ubf-v1-flutter3478-jdk21-${{ hashFiles('ci/build.sh') }}
+      - run: bash ci/setup.sh
+      - run: bash ci/build.sh flutter
+      - if: always()
+        run: |
+          mkdir -p out
+          printf '%s\n' '${{ steps.cache.outputs.cache-hit }}' >out/cross-job-cache-hit.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: flutter-jdk21-${{ inputs.phase }}-${{ github.run_id }}
+          path: out/
+          retention-days: 1
+          compression-level: 6

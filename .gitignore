@@ -1,0 +1,8 @@
+.claude/
+.gradle/
+**/build/
+**/.cxx/
+local.properties
+out/
+downloads/
+__pycache__/

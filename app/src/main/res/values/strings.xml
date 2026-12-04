@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Flutter CI Test</string>
+    <string name="hello">Hello CI</string>
+</resources>
